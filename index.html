@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Signing Key Generator — Login with Muse</title>
+    <style>
+      :root {
+        --bg: #f4f5f3;
+        --surface: #ffffff;
+        --ink: #1c2420;
+        --ink-soft: #4c5751;
+        --line: #d8ddd9;
+        --accent: #0e6b4f;
+        --accent-ink: #ffffff;
+        --accent-hover: #0a5740;
+        --field-bg: #eef1ee;
+        --warn-bg: #fdf3e3;
+        --warn-ink: #7a5410;
+        --warn-line: #e8cf9a;
+        --err-bg: #fbe9e7;
+        --err-ink: #8f271c;
+        --err-line: #eeb3ac;
+        --ok: #0e6b4f;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141817;
+          --surface: #1e2422;
+          --ink: #e8edea;
+          --ink-soft: #a7b3ac;
+          --line: #39423d;
+          --accent: #2fae83;
+          --accent-ink: #0c1712;
+          --accent-hover: #43c295;
+          --field-bg: #121615;
+          --warn-bg: #2e2716;
+          --warn-ink: #e5c26b;
+          --warn-line: #5c4d24;
+          --err-bg: #33201d;
+          --err-ink: #f0a79d;
+          --err-line: #6b3a33;
+          --ok: #43c295;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        max-width: 680px;
+        margin: 0 auto;
+        padding: 32px 20px 56px;
+      }
+      h1 {
+        font-size: 26px;
+        line-height: 1.25;
+        margin: 0 0 8px;
+        letter-spacing: -0.01em;
+      }
+      .lede {
+        color: var(--ink-soft);
+        margin: 0 0 24px;
+        font-size: 16px;
+      }
+      .lede strong { color: var(--ink); }
+      .generate-btn {
+        display: block;
+        width: 100%;
+        padding: 18px 20px;
+        font-size: 18px;
+        font-weight: 700;
+        font-family: inherit;
+        color: var(--accent-ink);
+        background: var(--accent);
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        min-height: 60px;
+      }
+      .generate-btn:hover { background: var(--accent-hover); }
+      .generate-btn:active { transform: translateY(1px); }
+      .generate-btn:disabled { opacity: 0.6; cursor: wait; }
+      .status {
+        margin-top: 14px;
+        font-size: 15px;
+        color: var(--ink-soft);
+        min-height: 22px;
+      }
+      .status.done { color: var(--ok); font-weight: 600; }
+      .error {
+        display: none;
+        margin-top: 16px;
+        padding: 12px 14px;
+        border: 1px solid var(--err-line);
+        background: var(--err-bg);
+        color: var(--err-ink);
+        border-radius: 8px;
+        font-size: 15px;
+      }
+      .error.show { display: block; }
+      .results { display: none; margin-top: 28px; }
+      .results.show { display: block; }
+      .key-card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 18px;
+        margin-bottom: 18px;
+      }
+      .key-card h2 {
+        font-size: 17px;
+        margin: 0 0 4px;
+      }
+      .key-card .where {
+        margin: 0 0 12px;
+        color: var(--ink-soft);
+        font-size: 15px;
+      }
+      .key-card .where code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 14px;
+        color: var(--ink);
+        font-weight: 700;
+      }
+      .key-row { display: flex; gap: 10px; align-items: stretch; }
+      textarea {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 108px;
+        resize: vertical;
+        padding: 10px 12px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12.5px;
+        line-height: 1.45;
+        word-break: break-all;
+        color: var(--ink);
+        background: var(--field-bg);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+      .copy-btn {
+        flex: 0 0 auto;
+        align-self: flex-start;
+        padding: 12px 18px;
+        min-height: 48px;
+        font-size: 15px;
+        font-weight: 700;
+        font-family: inherit;
+        color: var(--accent-ink);
+        background: var(--accent);
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .copy-btn:hover { background: var(--accent-hover); }
+      .copy-btn.copied { background: var(--ink-soft); }
+      .warn {
+        padding: 12px 14px;
+        border: 1px solid var(--warn-line);
+        background: var(--warn-bg);
+        color: var(--warn-ink);
+        border-radius: 8px;
+        font-size: 15px;
+      }
+      .warn strong { font-weight: 700; }
+      /* Super Muse login */
+      .sm-wrap { position: relative; margin-bottom: 28px; }
+      .sm-btn-row { display: flex; gap: 10px; }
+      .sm-btn {
+        flex: 1 1 0;
+        padding: 16px 20px;
+        min-height: 56px;
+        font-size: 16px;
+        font-weight: 800;
+        font-family: inherit;
+        color: var(--ink);
+        background: transparent;
+        border: 1.5px solid var(--ink-soft);
+        border-radius: 12px;
+        cursor: pointer;
+      }
+      .sm-btn:hover { background: var(--field-bg); }
+      .sm-btn:active { transform: translateY(1px); }
+      .sm-panel {
+        position: relative;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 22px 18px 18px;
+      }
+      .sm-close {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        width: 36px;
+        height: 36px;
+        min-height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        line-height: 1;
+        color: var(--ink-soft);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        cursor: pointer;
+        font-family: inherit;
+      }
+      .sm-close:hover { background: var(--field-bg); color: var(--ink); }
+      .sm-panel h2 { font-size: 22px; margin: 0 36px 4px 0; line-height: 1.2; text-align: center; }
+      .sm-panel .sm-sub { margin: 0 auto 18px; max-width: 340px; text-align: center; color: var(--ink-soft); font-size: 14.5px; }
+      .sm-field { margin-bottom: 14px; }
+      .sm-field label { display: block; font-size: 13.5px; font-weight: 700; margin-bottom: 6px; }
+      .sm-field label .sm-hint { font-weight: 600; color: var(--ink-soft); }
+      .sm-input-wrap { position: relative; }
+      .sm-input {
+        width: 100%;
+        padding: 12px 44px 12px 14px;
+        font-size: 15px;
+        font-family: inherit;
+        color: var(--ink);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+      .sm-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+      .sm-eye {
+        position: absolute;
+        right: 6px;
+        top: 50%;
+        transform: translateY(-50%);
+        min-height: 36px;
+        padding: 6px 10px;
+        font-size: 13px;
+        font-weight: 700;
+        font-family: inherit;
+        color: var(--ink-soft);
+        background: transparent;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .sm-eye:hover { background: var(--field-bg); color: var(--ink); }
+      .sm-gate {
+        border: 1px solid var(--line);
+        background: var(--field-bg);
+        border-radius: 10px;
+        padding: 14px;
+        margin: 0 0 14px;
+      }
+      .sm-check { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 14px; font-weight: 600; line-height: 1.4; }
+      .sm-check + .sm-check { margin-top: 12px; }
+      .sm-check input { width: 20px; height: 20px; margin: 1px 0 0; flex: 0 0 auto; cursor: pointer; accent-color: var(--accent); }
+      .sm-terms-link {
+        font: inherit;
+        font-weight: 700;
+        color: var(--accent);
+        background: none;
+        border: none;
+        padding: 0;
+        min-height: 24px;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+      }
+      .sm-terms {
+        margin-top: 12px;
+        max-height: 176px;
+        overflow-y: auto;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px 14px;
+        font-size: 13px;
+        color: var(--ink-soft);
+      }
+      .sm-terms p { margin: 0 0 6px; font-weight: 700; color: var(--ink); }
+      .sm-terms ul { margin: 0; padding-left: 18px; }
+      .sm-terms li + li { margin-top: 6px; }
+      .sm-gate-status { margin: 12px 0 0; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); }
+      .sm-gate-status.unlocked { color: var(--ok); }
+      .sm-form-error {
+        display: none;
+        margin-bottom: 14px;
+        padding: 12px 14px;
+        border: 1px solid var(--err-line);
+        background: var(--err-bg);
+        color: var(--err-ink);
+        border-radius: 8px;
+        font-size: 14px;
+      }
+      .sm-form-error.show { display: block; }
+      .sm-actions { display: flex; gap: 10px; }
+      .sm-submit {
+        flex: 1 1 auto;
+        padding: 16px 18px;
+        min-height: 56px;
+        font-size: 16px;
+        font-weight: 800;
+        font-family: inherit;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+      }
+      .sm-submit.locked { background: var(--field-bg); color: var(--ink-soft); cursor: not-allowed; }
+      .sm-submit.unlocked { background: var(--accent); color: var(--accent-ink); }
+      .sm-submit.unlocked:hover { background: var(--accent-hover); }
+      .sm-switch {
+        flex: 0 0 auto;
+        padding: 16px 20px;
+        min-height: 56px;
+        font-size: 16px;
+        font-weight: 800;
+        font-family: inherit;
+        color: var(--ink);
+        background: transparent;
+        border: 1.5px solid var(--ink-soft);
+        border-radius: 12px;
+        cursor: pointer;
+      }
+      .sm-switch:hover { background: var(--field-bg); }
+      .sm-helper { margin: 10px 0 0; text-align: center; font-size: 13px; color: var(--ink-soft); }
+      .sm-note { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--line); text-align: center; font-size: 12.5px; color: var(--ink-soft); }
+      .sm-account {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 20px 18px;
+        text-align: center;
+      }
+      .sm-account .sm-signed { display: inline-block; padding: 4px 12px; border-radius: 999px; background: var(--field-bg); color: var(--ok); font-size: 12.5px; font-weight: 700; margin-bottom: 8px; }
+      .sm-account p { margin: 0 0 14px; font-size: 15px; word-break: break-all; }
+      .sm-logout {
+        width: 100%;
+        padding: 14px 18px;
+        min-height: 52px;
+        font-size: 15px;
+        font-weight: 700;
+        font-family: inherit;
+        color: var(--ink);
+        background: var(--surface);
+        border: 1.5px solid var(--ink-soft);
+        border-radius: 12px;
+        cursor: pointer;
+      }
+      .sm-logout:hover { background: var(--field-bg); }
+      @media (max-width: 520px) {
+        main { padding: 24px 16px 44px; }
+        h1 { font-size: 23px; }
+        .key-row { flex-direction: column; }
+        .copy-btn { width: 100%; }
+        textarea { height: 96px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="sm-wrap" aria-label="Super Muse login">
+        <div class="sm-btn-row" id="smBtnRow">
+          <button class="sm-btn" id="smOpenLogin" type="button">Log in</button>
+          <button class="sm-btn" id="smOpenSignup" type="button">Sign up</button>
+        </div>
+
+        <div class="sm-panel" id="smPanel" hidden>
+          <button class="sm-close" id="smClose" type="button" aria-label="Close the form and go back to the buttons">&times;</button>
+          <h2 id="smTitle">Super Muse</h2>
+          <p class="sm-sub" id="smSub">Enter your email and password, verify you&rsquo;re 18+ and agree to the terms, and the Log in button unlocks.</p>
+          <form id="smForm" novalidate>
+            <div class="sm-field">
+              <label for="smEmail">Email</label>
+              <div class="sm-input-wrap">
+                <input class="sm-input" id="smEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" />
+              </div>
+            </div>
+            <div class="sm-field">
+              <label for="smPassword">Password <span class="sm-hint" id="smPwHint" hidden>&middot; 8+ characters</span></label>
+              <div class="sm-input-wrap">
+                <input class="sm-input" id="smPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" />
+                <button class="sm-eye" id="smEye" type="button" aria-label="Show password">Show</button>
+              </div>
+            </div>
+
+            <fieldset class="sm-gate">
+              <legend class="sm-helper" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">Age and terms verification</legend>
+              <label class="sm-check" for="smAge">
+                <input id="smAge" type="checkbox" />
+                <span>I confirm I am 18 years or older.</span>
+              </label>
+              <label class="sm-check" for="smTerms">
+                <input id="smTerms" type="checkbox" />
+                <span>I agree to the <button class="sm-terms-link" id="smTermsToggle" type="button" aria-expanded="false">Terms &amp; Conditions</button></span>
+              </label>
+              <div class="sm-terms" id="smTermsPanel" hidden>
+                <p>Terms &amp; Conditions</p>
+                <ul>
+                  <li>You must be 18 years or older to create an account or log in.</li>
+                  <li>One account per person. Keep your password private &mdash; you are responsible for activity on your account.</li>
+                  <li>Your email and profile are stored only in this space&rsquo;s own backend database. Passwords are stored hashed, never in plain text, and are never sent to any outside email or service.</li>
+                  <li>Your profile is yours alone: only your own login can view or change it.</li>
+                  <li>Do not use this login to access anyone else&rsquo;s account or data.</li>
+                  <li>These terms can change; continuing to log in means you accept the current version.</li>
+                </ul>
+              </div>
+              <p class="sm-gate-status" id="smGateStatus" aria-live="polite">Check both boxes to unlock the Log in button.</p>
+            </fieldset>
+
+            <div class="sm-form-error" id="smError" role="alert"></div>
+
+            <div class="sm-actions">
+              <button class="sm-submit locked" id="smSubmit" type="submit" disabled>Log in</button>
+              <button class="sm-switch" id="smSwitch" type="button">Sign up</button>
+            </div>
+            <p class="sm-helper" id="smHelper">No account yet? Tap Sign up to open the sign up form.</p>
+          </form>
+          <p class="sm-note">Passwords are hashed &mdash; never stored in plain text.</p>
+        </div>
+
+        <div class="sm-account" id="smAccount" hidden>
+          <span class="sm-signed">Signed in</span>
+          <p id="smAccountText"></p>
+          <button class="sm-logout" id="smLogout" type="button">Log out</button>
+        </div>
+      </section>
+
+      <h1>Signing keys for Login with Muse</h1>
+      <p class="lede">
+        Tap the button and this page makes a brand-new <strong>ES256 (ECDSA P-256)</strong>
+        key pair, right here in your browser. The keys are never sent anywhere —
+        they only exist on this page until you copy them into the Cloudflare dashboard.
+      </p>
+
+      <button class="generate-btn" id="generateBtn" type="button">Generate the key pair</button>
+      <p class="status" id="status" aria-live="polite"></p>
+      <div class="error" id="errorBox" role="alert"></div>
+
+      <section class="results" id="results">
+        <div class="key-card">
+          <h2>1 — Private key</h2>
+          <p class="where">In the Cloudflare dashboard, add this as the encrypted secret named <code>SIGNING_KEY_JWK</code>.</p>
+          <div class="key-row">
+            <textarea id="privateKey" readonly spellcheck="false" aria-label="Private key JWK"></textarea>
+            <button class="copy-btn" id="copyPrivate" type="button">Copy</button>
+          </div>
+        </div>
+
+        <div class="key-card">
+          <h2>2 — Public key</h2>
+          <p class="where">In the Cloudflare dashboard, add this as the plain variable named <code>SIGNING_PUBLIC_JWK</code>.</p>
+          <div class="key-row">
+            <textarea id="publicKey" readonly spellcheck="false" aria-label="Public key JWK"></textarea>
+            <button class="copy-btn" id="copyPublic" type="button">Copy</button>
+          </div>
+        </div>
+
+        <p class="warn">
+          <strong>One pair at a time:</strong> tapping the button again makes a completely
+          new pair and replaces the one above. If you already pasted a key into the dashboard,
+          paste its matching partner from the same generation — a private key from one pair
+          will not work with a public key from another.
+        </p>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        var generateBtn = document.getElementById('generateBtn');
+        var status = document.getElementById('status');
+        var errorBox = document.getElementById('errorBox');
+        var results = document.getElementById('results');
+        var privateField = document.getElementById('privateKey');
+        var publicField = document.getElementById('publicKey');
+
+        function showError(msg) {
+          errorBox.textContent = msg;
+          errorBox.classList.add('show');
+        }
+        function clearError() {
+          errorBox.textContent = '';
+          errorBox.classList.remove('show');
+        }
+
+        generateBtn.addEventListener('click', function () {
+          clearError();
+          status.classList.remove('done');
+          if (!window.crypto || !window.crypto.subtle) {
+            showError('This browser cannot generate keys here — Web Crypto needs a secure (HTTPS) page. Open this page over HTTPS and try again.');
+            return;
+          }
+          generateBtn.disabled = true;
+          status.textContent = 'Generating…';
+
+          window.crypto.subtle.generateKey(
+            { name: 'ECDSA', namedCurve: 'P-256' },
+            true,
+            ['sign', 'verify']
+          ).then(function (pair) {
+            return Promise.all([
+              window.crypto.subtle.exportKey('jwk', pair.privateKey),
+              window.crypto.subtle.exportKey('jwk', pair.publicKey)
+            ]);
+          }).then(function (jwks) {
+            privateField.value = JSON.stringify(jwks[0]);
+            publicField.value = JSON.stringify(jwks[1]);
+            results.classList.add('show');
+            status.textContent = 'Done — both keys are ready below. Copy each one into the dashboard field named above it.';
+            status.classList.add('done');
+            generateBtn.textContent = 'Generate a new pair';
+            generateBtn.disabled = false;
+          }).catch(function (err) {
+            generateBtn.disabled = false;
+            status.textContent = '';
+            showError('Key generation failed: ' + (err && err.message ? err.message : 'unknown error') + '. Try again, or try a different browser.');
+          });
+        });
+
+        function wireCopy(btnId, field) {
+          var btn = document.getElementById(btnId);
+          btn.addEventListener('click', function () {
+            function done() {
+              var original = 'Copy';
+              btn.textContent = 'Copied ✓';
+              btn.classList.add('copied');
+              setTimeout(function () {
+                btn.textContent = original;
+                btn.classList.remove('copied');
+              }, 2000);
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(field.value).then(done, function () {
+                field.select();
+                document.execCommand('copy');
+                done();
+              });
+            } else {
+              field.select();
+              document.execCommand('copy');
+              done();
+            }
+          });
+        }
+        wireCopy('copyPrivate', privateField);
+        wireCopy('copyPublic', publicField);
+      })();
+
+      (function () {
+        var btnRow = document.getElementById('smBtnRow');
+        var panel = document.getElementById('smPanel');
+        var account = document.getElementById('smAccount');
+        var accountText = document.getElementById('smAccountText');
+        var title = document.getElementById('smTitle');
+        var sub = document.getElementById('smSub');
+        var form = document.getElementById('smForm');
+        var emailField = document.getElementById('smEmail');
+        var pwField = document.getElementById('smPassword');
+        var pwHint = document.getElementById('smPwHint');
+        var eyeBtn = document.getElementById('smEye');
+        var ageBox = document.getElementById('smAge');
+        var termsBox = document.getElementById('smTerms');
+        var termsToggle = document.getElementById('smTermsToggle');
+        var termsPanel = document.getElementById('smTermsPanel');
+        var gateStatus = document.getElementById('smGateStatus');
+        var errorBox = document.getElementById('smError');
+        var submitBtn = document.getElementById('smSubmit');
+        var switchBtn = document.getElementById('smSwitch');
+        var helper = document.getElementById('smHelper');
+        var mode = 'login';
+
+        function verified() { return ageBox.checked && termsBox.checked; }
+
+        function showSmError(msg) {
+          errorBox.textContent = msg;
+          errorBox.classList.add('show');
+        }
+        function clearSmError() {
+          errorBox.textContent = '';
+          errorBox.classList.remove('show');
+        }
+
+        function refreshGate() {
+          var v = verified();
+          var label = mode === 'signup' ? 'Create account' : 'Log in';
+          submitBtn.disabled = !v;
+          submitBtn.className = 'sm-submit ' + (v ? 'unlocked' : 'locked');
+          submitBtn.textContent = label;
+          gateStatus.className = 'sm-gate-status' + (v ? ' unlocked' : '');
+          gateStatus.textContent = v
+            ? '\u2713 Verified \u2014 the ' + label + ' button is unlocked.'
+            : 'Check both boxes to unlock the ' + label + ' button.';
+        }
+
+        function applyMode() {
+          clearSmError();
+          if (mode === 'login') {
+            title.textContent = 'Super Muse';
+            sub.textContent = 'Enter your email and password, verify you\u2019re 18+ and agree to the terms, and the Log in button unlocks.';
+            pwField.setAttribute('autocomplete', 'current-password');
+            pwHint.hidden = true;
+            switchBtn.textContent = 'Sign up';
+            helper.textContent = 'No account yet? Tap Sign up to open the sign up form.';
+          } else {
+            title.textContent = 'Super Muse';
+            sub.textContent = 'Pick an email and a password with 8 or more characters, then verify you\u2019re 18+ and agree to the terms to unlock Create account.';
+            pwField.setAttribute('autocomplete', 'new-password');
+            pwHint.hidden = false;
+            switchBtn.textContent = 'Log in';
+            helper.textContent = 'Already have an account? Tap Log in to go back.';
+          }
+          refreshGate();
+        }
+
+        function openForm(m) {
+          mode = m;
+          btnRow.style.display = 'none';
+          account.hidden = true;
+          panel.hidden = false;
+          applyMode();
+          emailField.focus();
+        }
+        function closeForm() {
+          panel.hidden = true;
+          account.hidden = true;
+          btnRow.style.display = '';
+          clearSmError();
+        }
+        function resetGate() {
+          ageBox.checked = false;
+          termsBox.checked = false;
+          termsPanel.hidden = true;
+          termsToggle.setAttribute('aria-expanded', 'false');
+          pwField.type = 'password';
+          eyeBtn.textContent = 'Show';
+          eyeBtn.setAttribute('aria-label', 'Show password');
+          refreshGate();
+        }
+
+        document.getElementById('smOpenLogin').addEventListener('click', function () { openForm('login'); });
+        document.getElementById('smOpenSignup').addEventListener('click', function () { openForm('signup'); });
+        document.getElementById('smClose').addEventListener('click', closeForm);
+        switchBtn.addEventListener('click', function () {
+          mode = mode === 'login' ? 'signup' : 'login';
+          applyMode();
+        });
+        termsToggle.addEventListener('click', function () {
+          var open = termsPanel.hidden;
+          termsPanel.hidden = !open;
+          termsToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        eyeBtn.addEventListener('click', function () {
+          var show = pwField.type === 'password';
+          pwField.type = show ? 'text' : 'password';
+          eyeBtn.textContent = show ? 'Hide' : 'Show';
+          eyeBtn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        });
+        ageBox.addEventListener('change', refreshGate);
+        termsBox.addEventListener('change', refreshGate);
+
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          clearSmError();
+          if (!verified()) {
+            showSmError('Confirm you are 18 or older and agree to the Terms & Conditions to unlock the button.');
+            return;
+          }
+          var email = emailField.value.trim();
+          if (!email) { showSmError('Enter your email.'); return; }
+          if (mode === 'signup' && pwField.value.length < 8) { showSmError('Password needs at least 8 characters.'); return; }
+          if (mode === 'login' && !pwField.value) { showSmError('Enter your password.'); return; }
+          panel.hidden = true;
+          accountText.textContent = email;
+          account.hidden = false;
+        });
+
+        document.getElementById('smLogout').addEventListener('click', function () {
+          emailField.value = '';
+          pwField.value = '';
+          resetGate();
+          mode = 'login';
+          account.hidden = true;
+          panel.hidden = true;
+          btnRow.style.display = '';
+        });
+
+        refreshGate();
+      })();
+    </script>
+  </body>
+</html>
