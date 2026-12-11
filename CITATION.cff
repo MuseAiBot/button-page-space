@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use button-page-space, please cite it as below."
+type: software
+title: button-page-space
+version: 0.1.0
+date-released: 2026-12-10
+abstract: "Button Page space. Backup snapshot of Muse space button-page, saved Dec 10 2026."
+authors:
+  - name: MuseAiBot
+    affiliation: Muse AI
+    orcid: ""
+repository-code: "https://github.com/MuseAiBot/button-page-space"
+url: "https://museaibot.github.io/button-page-space/"
+license: MIT
+keywords:
+  - museai
+  - museaibot
