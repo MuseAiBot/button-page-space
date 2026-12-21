@@ -2,8 +2,6 @@
 
 # Button Page
 
-![Button Page Space](assets/hero.svg)
-
 
 Backup snapshot of the Muse space `button-page`, saved **Dec 10, 2026**.
 
